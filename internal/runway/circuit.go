@@ -62,9 +62,13 @@ func (c *Circuit) Available(runwayID, end string) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("circuit for runway %s not found", runwayID)
 	}
+	// The runway capacity is a single budget shared across both ends, so the
+	// amps already drawn by every OTHER end count against this end. This end's
+	// own reservation is excluded because reserving here replaces it rather
+	// than adding to it (matching Reserve below).
 	used := 0
 	for key, item := range c.reservations[runwayID] {
-		if key == end {
+		if key != end {
 			used += item.Amps
 		}
 	}

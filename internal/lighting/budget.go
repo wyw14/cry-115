@@ -24,15 +24,10 @@ func (b *Budget) Reserve(runwayID, end, commandID string, amps int) error {
 		CommandID: commandID,
 		Amps:      amps,
 	}
-	available, err := b.circuits.Available(runwayID, end)
-	if err != nil {
-		return err
-	}
-	if amps > available {
-		return fmt.Errorf("circuit capacity exceeded: requested %d, available %d", amps, available)
-	}
-	b.circuits.Commit(reservation)
-	return nil
+	// Reserve performs the capacity check and the commit under a single lock on
+	// the circuit so that concurrent reservations for opposite ends of the same
+	// runway cannot both pass the check and oversubscribe the shared budget.
+	return b.circuits.Reserve(reservation)
 }
 
 func (b *Budget) Release(runwayID, end, commandID string) bool {
