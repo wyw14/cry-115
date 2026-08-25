@@ -51,10 +51,12 @@ func (f *FaultHandler) Report(runwayID, circuit string, healthy bool, reason str
 			return model.CircuitHealth{}, err
 		}
 	}
-	if current.Healthy {
-		for _, watcher := range watchers {
-			watcher(current)
-		}
+	// Notify watchers on every health transition. Faults (unhealthy) must
+	// propagate immediately so downstream subscribers can revoke affected
+	// clearance permits and block the runway; recoveries (healthy) must
+	// propagate so the runway can be unblocked and new scenes can reopen.
+	for _, watcher := range watchers {
+		watcher(current)
 	}
 	return current, nil
 }
