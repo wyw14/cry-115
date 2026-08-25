@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunwayGuard Inspections</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="beacon"></span>RunwayGuard</div>
+    <nav>
+      <a href="/web/closures.html">Closures</a>
+      <a href="/web/lighting.html">Lighting</a>
+      <a class="active" href="/web/inspections.html">Inspections</a>
+      <a href="/web/incidents.html">Incidents</a>
+    </nav>
+  </header>
+  <main>
+    <div class="title-row">
+      <div><h1>Surface inspections</h1><p class="subtitle">Zone evidence bound to an active closure cycle</p></div>
+      <span class="status">Evidence store ready</span>
+    </div>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Start inspection</h2>
+        <form id="inspection-form">
+          <label>Runway<select name="runway_id"><option value="18">18 / 36</option><option value="05">05 / 23</option></select></label>
+          <label>Closure cycle<input name="cycle_id" placeholder="cycle UUID" required></label>
+          <label>Zones<input name="zones" value="north,center,south" required></label>
+          <button type="submit">Start inspection</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Inspection sessions</h2>
+        <div class="table-wrap" id="content"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/web/app.js"></script>
+  <script>
+    const { api, escapeHTML, time, showError, bindForm, startPolling } = window.RunwayGuard;
+    const content = document.querySelector("#content");
+    const load = async () => {
+      try {
+        const data = await api("/api/inspections");
+        content.innerHTML = data.items.length ? `<table><thead><tr><th>Runway</th><th>Cycle</th><th>Zones</th><th>Evidence</th><th>Started</th><th>Completed</th></tr></thead><tbody>${data.items.map(item => `<tr><td>${escapeHTML(item.runway_id)}</td><td>${escapeHTML(item.cycle_id)}</td><td>${item.zones.map(escapeHTML).join(", ")}</td><td>${Object.keys(item.evidence || {}).length} / ${item.zones.length}</td><td>${time(item.started_at)}</td><td>${time(item.completed_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No inspection sessions</div>`;
+      } catch (error) { showError(content, error); }
+    };
+    bindForm(document.querySelector("#inspection-form"), data => api("/api/inspections", { method: "POST", body: JSON.stringify({ ...data, zones: data.zones.split(",").map(value => value.trim()).filter(Boolean) }) }));
+    startPolling(load);
+  </script>
+</body>
+</html>
