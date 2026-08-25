@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunwayGuard Lighting</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="beacon"></span>RunwayGuard</div>
+    <nav>
+      <a href="/web/closures.html">Closures</a>
+      <a class="active" href="/web/lighting.html">Lighting</a>
+      <a href="/web/inspections.html">Inspections</a>
+      <a href="/web/incidents.html">Incidents</a>
+    </nav>
+  </header>
+  <main>
+    <div class="title-row">
+      <div><h1>Approach lighting</h1><p class="subtitle">Scene commands, circuit load and field acknowledgements</p></div>
+      <span class="status">Controller connected</span>
+    </div>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Issue scene</h2>
+        <form id="scene-form">
+          <label>Runway<select name="runway_id"><option value="18">18 / 36</option><option value="05">05 / 23</option></select></label>
+          <label>End<input name="end" value="18" required></label>
+          <label>Scene<input name="name" value="low-visibility" required></label>
+          <label>Brightness<input name="brightness" type="number" min="0" max="100" value="80" required></label>
+          <label>Current amps<input name="amps" type="number" min="1" value="40" required></label>
+          <button type="submit">Issue scene</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Lighting state</h2>
+        <div class="table-wrap" id="content"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/web/app.js"></script>
+  <script>
+    const { api, escapeHTML, pill, time, showError, bindForm, startPolling } = window.RunwayGuard;
+    const content = document.querySelector("#content");
+    const load = async () => {
+      try {
+        const data = await api("/api/lighting");
+        content.innerHTML = data.scenes.length ? `<table><thead><tr><th>Runway end</th><th>Scene</th><th>Brightness</th><th>Current</th><th>Ready</th><th>Issued</th></tr></thead><tbody>${data.scenes.map(item => `<tr><td>${escapeHTML(item.runway_id)} / ${escapeHTML(item.end)}</td><td>${escapeHTML(item.name)}</td><td>${item.brightness}%</td><td>${item.amps} A</td><td>${pill(item.ready)}</td><td>${time(item.issued_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No active lighting scenes</div>`;
+      } catch (error) { showError(content, error); }
+    };
+    bindForm(document.querySelector("#scene-form"), data => api("/api/lighting/scenes", { method: "POST", body: JSON.stringify({ ...data, brightness: Number(data.brightness), amps: Number(data.amps) }) }));
+    startPolling(load);
+  </script>
+</body>
+</html>

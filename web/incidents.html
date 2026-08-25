@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunwayGuard Incidents</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="beacon"></span>RunwayGuard</div>
+    <nav>
+      <a href="/web/closures.html">Closures</a>
+      <a href="/web/lighting.html">Lighting</a>
+      <a href="/web/inspections.html">Inspections</a>
+      <a class="active" href="/web/incidents.html">Incidents</a>
+    </nav>
+  </header>
+  <main>
+    <div class="title-row">
+      <div><h1>Incursion incidents</h1><p class="subtitle">Sensor facts, isolation barriers and clear attempts</p></div>
+      <span class="status">Sensor link online</span>
+    </div>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Record detection</h2>
+        <form id="incident-form">
+          <label>Runway<select name="runway_id"><option value="18">18 / 36</option><option value="05">05 / 23</option></select></label>
+          <label>Sensor<input name="sensor_id" value="north-stopbar-1" required></label>
+          <button type="submit">Raise incident</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Incident stream</h2>
+        <div class="table-wrap" id="content"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/web/app.js"></script>
+  <script>
+    const { api, escapeHTML, pill, time, showError, bindForm, startPolling } = window.RunwayGuard;
+    const content = document.querySelector("#content");
+    const load = async () => {
+      try {
+        const data = await api("/api/incidents");
+        content.innerHTML = data.items.length ? `<table><thead><tr><th>Runway</th><th>Sensor</th><th>Active</th><th>Incident</th><th>Opened</th><th>Cleared</th></tr></thead><tbody>${data.items.map(item => `<tr><td>${escapeHTML(item.runway_id)}</td><td>${escapeHTML(item.sensor_id)}</td><td>${pill(item.active)}</td><td>${escapeHTML(item.id)}</td><td>${time(item.opened_at)}</td><td>${time(item.cleared_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No incursion incidents</div>`;
+      } catch (error) { showError(content, error); }
+    };
+    bindForm(document.querySelector("#incident-form"), data => api("/api/incidents", { method: "POST", body: JSON.stringify(data) }));
+    startPolling(load);
+  </script>
+</body>
+</html>
