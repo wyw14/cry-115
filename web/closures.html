@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunwayGuard Closures</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="beacon"></span>RunwayGuard</div>
+    <nav>
+      <a class="active" href="/web/closures.html">Closures</a>
+      <a href="/web/lighting.html">Lighting</a>
+      <a href="/web/inspections.html">Inspections</a>
+      <a href="/web/incidents.html">Incidents</a>
+    </nav>
+  </header>
+  <main>
+    <div class="title-row">
+      <div><h1>Runway closures</h1><p class="subtitle">Active closure cycles and controlled reopen transitions</p></div>
+      <span class="status">Operations link online</span>
+    </div>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Request closure</h2>
+        <form id="create-form">
+          <label>Runway<select name="runway_id"><option value="18">18 / 36</option><option value="05">05 / 23</option></select></label>
+          <label>Reason<input name="reason" value="surface inspection" required></label>
+          <label>Owner<input name="owner_id" value="shift-alpha" required></label>
+          <button type="submit">Request closure</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Closure cycles</h2>
+        <div class="table-wrap" id="content"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/web/app.js"></script>
+  <script>
+    const { api, escapeHTML, pill, time, showError, bindForm, startPolling } = window.RunwayGuard;
+    const content = document.querySelector("#content");
+    const load = async () => {
+      try {
+        const data = await api("/api/closures");
+        content.innerHTML = data.items.length ? `<table><thead><tr><th>Runway</th><th>State</th><th>Reason</th><th>Owner</th><th>Started</th></tr></thead><tbody>${data.items.map(item => `<tr><td>${escapeHTML(item.runway_id)}</td><td>${pill(item.state)}</td><td>${escapeHTML(item.reason)}</td><td>${escapeHTML(item.owner_id)} / ${item.owner_epoch}</td><td>${time(item.started_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No closure cycles</div>`;
+      } catch (error) { showError(content, error); }
+    };
+    bindForm(document.querySelector("#create-form"), data => api("/api/closures", { method: "POST", body: JSON.stringify(data) }));
+    startPolling(load);
+  </script>
+</body>
+</html>
